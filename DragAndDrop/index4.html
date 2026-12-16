@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="uk">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Перетягування об’єктів</title>
+<style>
+    body {font: 17px system-ui, sans-serif; margin: 24px; color:#182340}
+    #field {position:relative; box-sizing:border-box; width:min(100%, 720px); height:410px; background:#f3f6fa; border:1px solid #b8c8db; overflow:hidden}
+    .piece {position:absolute; display:grid; place-items:center; width:70px; height:70px; border:0; color:#17213b; font:bold 20px system-ui; cursor:grab; touch-action:none; user-select:none}
+    .piece:active {cursor:grabbing}
+    .piece:focus-visible {outline:3px solid #17213b; outline-offset:-4px}
+    .piece:nth-child(1) {left:4%; top:20px; background:#a4cff4}
+    .piece:nth-child(2) {left:36%; top:140px; background:#d8b0ee}
+    .piece:nth-child(3) {left:65%; top:260px; background:#a6dec7}
+    
+    .piece:nth-child(1) {border-radius:50%; background:rgba(24,100,170,.62)}
+    .piece:nth-child(2) {background:rgba(135,60,160,.62)}
+    .piece:nth-child(3) {clip-path:polygon(50% 0,100% 100%,0 100%); background:rgba(21,128,97,.62)}
+
+</style>
+<h1>Перетягування об’єктів</h1>
+<p>Перемістіть три фігури мишею або дотиком. Для керування з клавіатури виберіть фігуру клавішею Tab і натискайте стрілки.</p>
+<button id="reset" type="button">Початкові позиції</button>
+<div id="field">
+  <button type="button" class="piece" aria-label="Фігура 1">1</button>
+  <button type="button" class="piece" aria-label="Фігура 2">2</button>
+  <button type="button" class="piece" aria-label="Фігура 3">3</button>
+</div>
+<script>
+    const field = document.querySelector('#field');
+    const pieces = [...field.querySelectorAll('.piece')];
+    let topLayer = 0;
+
+    function place(piece, x, y) {
+      
+      x = Math.max(0, Math.min(x, field.clientWidth - piece.offsetWidth));
+      y = Math.max(0, Math.min(y, field.clientHeight - piece.offsetHeight));
+
+      piece.style.left = x + 'px';
+      piece.style.top = y + 'px';
+    }
+
+    pieces.forEach(piece => {
+      let drag = null;
+      piece.addEventListener('pointerdown', event => {
+        if (drag || event.button !== 0) return;
+        drag = {id:event.pointerId, x:event.clientX - piece.offsetLeft, y:event.clientY - piece.offsetTop};
+        piece.style.zIndex = String(++topLayer);
+        piece.setPointerCapture(event.pointerId);
+      });
+      piece.addEventListener('pointermove', event => {
+        if (drag?.id === event.pointerId) place(piece, event.clientX - drag.x, event.clientY - drag.y);
+      });
+      piece.addEventListener('lostpointercapture', event => {
+        if (drag?.id === event.pointerId) drag = null;
+      });
+      
+      piece.addEventListener('keydown', event => {
+        const steps = {ArrowLeft: [-10,0], ArrowRight: [10,0], ArrowUp: [0,-10], ArrowDown: [0,10]};
+        const step = steps[event.key];
+        if (!step) return;
+        event.preventDefault();
+        place(piece, piece.offsetLeft + step[0], piece.offsetTop + step[1]);
+      });
+
+    });
+    
+    document.querySelector('#reset').addEventListener('click', () => {
+      pieces.forEach(piece => { piece.style.left = ''; piece.style.top = ''; });
+    });
+
+</script>
+</html>
